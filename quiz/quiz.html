@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz - QuizMaster</title>
+    <link rel="icon" type="image/png" href="image/logo.png">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+    <div class="background-animation">
+        <div class="floating-shape shape1"></div>
+        <div class="floating-shape shape2"></div>
+        <div class="floating-shape shape3"></div>
+    </div>
+    <div class="grid-overlay"></div>
+
+    <div class="container">
+        <header>
+            <nav>
+                <a href="index.html" class="logo">
+                    <img src="image/logo.png" alt="QuizMaster Logo" class="logo-img">
+                    <span>QUIZMASTER</span>
+                </a>
+                <ul class="nav-links">
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="leaderboard.html">Leaderboard</a></li>
+                    <li><a href="about.html">About</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <div class="quiz-container">
+            <!-- Quiz Header -->
+            <div class="quiz-header">
+                <div class="quiz-info">
+                    <div class="info-item">
+                        <div class="info-label">Question</div>
+                        <div class="info-value"><span id="current-question">1</span>/<span id="total-questions">10</span></div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Score</div>
+                        <div class="info-value" id="score">0</div>
+                    </div>
+                </div>
+                <div class="timer" id="timer">30</div>
+            </div>
+
+            <!-- Question Card -->
+            <div class="question-card" id="question-card">
+                <div class="question-number">Question <span id="q-number">1</span></div>
+                <div class="question-text" id="question-text"></div>
+                <div class="options" id="options"></div>
+            </div>
+
+            <!-- Quiz Controls - Hidden since quiz auto-advances -->
+            <div class="quiz-controls" style="display: none;">
+                <button class="btn btn-primary" id="next-btn" disabled>Next Question</button>
+            </div>
+
+            <!-- Results Screen -->
+            <div class="results-screen" id="results-screen">
+                <div class="results-title">QUIZ COMPLETED!</div>
+                <div class="final-score" id="final-score">0/10</div>
+                <div class="performance-message" id="performance-message"></div>
+                
+                <div class="results-stats">
+                    <div class="result-stat">
+                        <div class="result-stat-value" id="correct-answers">0</div>
+                        <div class="result-stat-label">Correct</div>
+                    </div>
+                    <div class="result-stat">
+                        <div class="result-stat-value" id="wrong-answers">0</div>
+                        <div class="result-stat-label">Wrong</div>
+                    </div>
+                    <div class="result-stat">
+                        <div class="result-stat-value" id="accuracy">0%</div>
+                        <div class="result-stat-label">Accuracy</div>
+                    </div>
+                    <div class="result-stat">
+                        <div class="result-stat-value" id="time-taken">0s</div>
+                        <div class="result-stat-label">Time Taken</div>
+                    </div>
+                </div>
+
+                <div class="quiz-controls">
+                    <button class="btn btn-primary" onclick="location.reload()">Try Again</button>
+                    <button class="btn btn-primary" onclick="window.location.href='index.html'">Home</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        © 2024 QuizMaster - Challenge Your Mind
+    </footer>
+
+   <script>
+    // Quiz Questions Database
+    const quizQuestions = [
+        {
+            question: "What is the capital of France?",
+            options: ["London", "Berlin", "Paris", "Madrid"],
+            correct: 2
+        },
+        {
+            question: "Which planet is known as the Red Planet?",
+            options: ["Venus", "Mars", "Jupiter", "Saturn"],
+            correct: 1
+        },
+        {
+            question: "Who painted the Mona Lisa?",
+            options: ["Vincent van Gogh", "Pablo Picasso", "Leonardo da Vinci", "Michelangelo"],
+            correct: 2
+        },
+        {
+            question: "What is the largest ocean on Earth?",
+            options: ["Atlantic Ocean", "Indian Ocean", "Arctic Ocean", "Pacific Ocean"],
+            correct: 3
+        },
+        {
+            question: "In which year did World War II end?",
+            options: ["1943", "1944", "1945", "1946"],
+            correct: 2
+        },
+        {
+            question: "What is the smallest prime number?",
+            options: ["0", "1", "2", "3"],
+            correct: 2
+        },
+        {
+            question: "Who wrote 'Romeo and Juliet'?",
+            options: ["Charles Dickens", "William Shakespeare", "Jane Austen", "Mark Twain"],
+            correct: 1
+        },
+        {
+            question: "What is the chemical symbol for gold?",
+            options: ["Go", "Gd", "Au", "Ag"],
+            correct: 2
+        },
+        {
+            question: "How many continents are there on Earth?",
+            options: ["5", "6", "7", "8"],
+            correct: 2
+        },
+        {
+            question: "What is the fastest land animal?",
+            options: ["Lion", "Cheetah", "Leopard", "Tiger"],
+            correct: 1
+        }
+    ];
+
+    // Quiz State
+    let currentQuestion = 0;
+    let score = 0;
+    let timer = null;
+    let timeLeft = 30;
+    let selectedAnswer = null;
+    let startTime = Date.now();
+    let correctCount = 0;
+    let wrongCount = 0;
+
+    // DOM Elements
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options');
+    const timerDisplay = document.getElementById('timer');
+    const scoreDisplay = document.getElementById('score');
+    const currentQuestionDisplay = document.getElementById('current-question');
+    const qNumber = document.getElementById('q-number');
+    const questionCard = document.getElementById('question-card');
+    const resultsScreen = document.getElementById('results-screen');
+
+    // Initialize Quiz
+    function initQuiz() {
+        loadQuestion();
+    }
+
+    // Load Question
+    function loadQuestion() {
+        const question = quizQuestions[currentQuestion];
+        questionText.textContent = question.question;
+        qNumber.textContent = currentQuestion + 1;
+        currentQuestionDisplay.textContent = currentQuestion + 1;
+
+        optionsContainer.innerHTML = '';
+        selectedAnswer = null;
+
+        const letters = ['A', 'B', 'C', 'D'];
+        question.options.forEach((option, index) => {
+            const optionDiv = document.createElement('div');
+            optionDiv.className = 'option';
+            optionDiv.innerHTML = `
+                <div class="option-letter">${letters[index]}</div>
+                <div class="option-text">${option}</div>
+            `;
+            optionDiv.onclick = () => selectAnswer(index);
+            optionsContainer.appendChild(optionDiv);
+        });
+
+        startTimer();
+    }
+
+    // ✅ PERFECT TIMER
+    function startTimer() {
+        clearInterval(timer);
+        timeLeft = 30;
+        timerDisplay.textContent = timeLeft;
+        timerDisplay.classList.remove('warning');
+
+        timer = setInterval(() => {
+            timeLeft--;
+            timerDisplay.textContent = timeLeft;
+
+            if (timeLeft <= 10) {
+                timerDisplay.classList.add('warning');
+            }
+
+            if (timeLeft === 0) {
+                clearInterval(timer);
+                autoSelectWrong();
+            }
+        }, 1000);
+    }
+
+    // Select Answer
+    function selectAnswer(index) {
+        if (selectedAnswer !== null) return;
+        selectedAnswer = index;
+
+        clearInterval(timer);
+
+        const options = document.querySelectorAll('.option');
+        const correctIndex = quizQuestions[currentQuestion].correct;
+
+        options.forEach(opt => opt.classList.add('disabled'));
+        options[index].classList.add('selected');
+
+        setTimeout(() => {
+            if (index === correctIndex) {
+                options[index].classList.add('correct');
+                score += 10;
+                correctCount++;
+                scoreDisplay.textContent = score;
+            } else {
+                options[index].classList.add('wrong');
+                options[correctIndex].classList.add('correct');
+                wrongCount++;
+            }
+
+            setTimeout(nextQuestion, 1000);
+        }, 150);
+    }
+
+    // Time Over
+    function autoSelectWrong() {
+        const options = document.querySelectorAll('.option');
+        const correctIndex = quizQuestions[currentQuestion].correct;
+
+        wrongCount++;
+        options.forEach(opt => opt.classList.add('disabled'));
+        options[correctIndex].classList.add('correct');
+
+        setTimeout(nextQuestion, 1000);
+    }
+
+    // Next Question
+    function nextQuestion() {
+        currentQuestion++;
+        if (currentQuestion < quizQuestions.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    // Show Results
+    function showResults() {
+        clearInterval(timer);
+        questionCard.style.display = 'none';
+        document.querySelector('.quiz-header').style.display = 'none';
+        resultsScreen.classList.add('show');
+
+        const timeTaken = Math.floor((Date.now() - startTime) / 1000);
+        const accuracy = Math.round((correctCount / quizQuestions.length) * 100);
+
+        document.getElementById('final-score').textContent = `${score}/${quizQuestions.length * 10}`;
+        document.getElementById('correct-answers').textContent = correctCount;
+        document.getElementById('wrong-answers').textContent = wrongCount;
+        document.getElementById('accuracy').textContent = accuracy + '%';
+        document.getElementById('time-taken').textContent = timeTaken + 's';
+
+        let message = '';
+        if (accuracy >= 90) message = '🏆 Outstanding! You\'re a Quiz Master!';
+        else if (accuracy >= 70) message = '🌟 Great job! Keep it up!';
+        else if (accuracy >= 50) message = '👍 Good effort! Practice makes perfect!';
+        else message = '💪 Keep learning and try again!';
+
+        document.getElementById('performance-message').textContent = message;
+    }
+
+    initQuiz();
+</script>
+
+</body>
+</html>
